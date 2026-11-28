@@ -31,7 +31,7 @@ from ERP.utils.number_format import format_inr
 #     WEASYPRINT_AVAILABLE = False
 #     raise ImportError("WeasyPrint is required. Install with: pip install WeasyPrint")
 
-# logger = logging.getLogger("api_requests")
+logger = logging.getLogger("api_requests")
 
 # # WeasyPrint for PDF generation with full Malayalam support
 try:
