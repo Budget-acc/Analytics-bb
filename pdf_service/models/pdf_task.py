@@ -34,7 +34,7 @@ class PDFTask(models.Model):
 
     # PDF storage
     s3_key = models.CharField(max_length=500, null=True, blank=True)
-    download_url = models.URLField(max_length=1000, null=True, blank=True)
+    download_url = models.URLField(max_length=4096, null=True, blank=True)
     url_expires_at = models.DateTimeField(null=True, blank=True)
 
     # Status tracking
