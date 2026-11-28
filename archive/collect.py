@@ -83,6 +83,15 @@ def eligible_queryset(kind, shop_id, cutoff):
             .values("id")[:1]
         )
         return qs.filter(date__lt=cutoff_date).exclude(id=Subquery(last_row))
+        
+    if kind in ("investment", "withdrawal"):
+        return qs.filter(transaction_date__lt=cutoff)
+
+    if kind == "manual_income":
+        return qs.filter(transaction_date_time__lt=cutoff)
+
+    if kind == "account_transfer":
+        return qs.filter(transfer_date_time__lt=cutoff)
 
     raise ValueError(f"Unknown kind {kind}")
 

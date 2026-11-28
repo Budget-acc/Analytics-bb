@@ -12,7 +12,12 @@ BATCH_SIZE = getattr(settings, "ARCHIVE_BATCH_SIZE", 500)
 
 # Order the kinds run in for each shop. daily_balance always runs last,
 # and only when every other batch of that shop succeeded.
-KINDS = ["booking", "sale", "expense", "product_expense"]
+KINDS = [
+    "booking", "sale", "expense", "product_expense",
+    "investment", "withdrawal", "manual_income", "account_transfer",
+]
+
+
 DAILY_BALANCE_KIND = "daily_balance"
 
 # Main table of each kind.
@@ -22,6 +27,10 @@ MAIN_TABLE = {
     "expense": "expenses_v2_expenses",
     "product_expense": "expenses_v2_productvariantexpense",
     "daily_balance": "finance_dailybalance",
+    "investment": "finance_investment",
+    "withdrawal": "finance_withdrawal",
+    "manual_income": "finance_manualincome",
+    "account_transfer": "finance_accounttransfer",
 }
 
 # Child tables that move with the main record: (table, column pointing at the main row).
@@ -44,6 +53,13 @@ CHILD_TABLES = {
     ],
     "product_expense": [],
     "daily_balance": [],
+    "investment": [],
+    "withdrawal": [],
+    "manual_income": [],
+    "account_transfer": [],
+
+    
+
 }
 
 # finance_ledgerentry.reference_type for rows of each moved table.
@@ -57,6 +73,10 @@ LEDGER_REFERENCE_TYPE = {
     "sales_salespaymentdetails": "SalesPaymentDetails",
     "expenses_v2_expenses": "Expenses",
     "expenses_v2_productvariantexpense": "ProductVariantExpense",
+    "finance_investment": "Investment",
+    "finance_withdrawal": "Withdrawal",
+    "finance_manualincome": "ManualIncome",
+    "finance_accounttransfer": "AccountTransfer",
 }
 
 # Customer tables: copied always, deleted from live only when nothing uses them any more.
@@ -92,6 +112,10 @@ DATE_FIELD = {
     "finance_ledgerentry": "created_at",
     "finance_dailybalance": "date",
     "shop_shopactivitylog": "created_at",
+    "finance_investment": "transaction_date",
+    "finance_withdrawal": "transaction_date",
+    "finance_manualincome": "transaction_date_time",
+    "finance_accounttransfer": "transfer_date_time",
 }
 AMOUNT_FIELD = {
     "booking_v2_bookingv2": "total_amount",
@@ -103,6 +127,10 @@ AMOUNT_FIELD = {
     "expenses_v2_productvariantexpense": "expense",
     "finance_ledgerentry": "signed_amount",
     "finance_dailybalance": "closing_balance",
+    "finance_investment": "amount",
+    "finance_withdrawal": "amount",
+    "finance_manualincome": "amount",
+    "finance_accounttransfer": "amount",
 }
 
 # Postgres safety limits for the delete transaction.
