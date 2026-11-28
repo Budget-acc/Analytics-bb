@@ -12,6 +12,9 @@ For every S3 folder that has a manifest.json and is not loaded yet:
 
 Model save() methods and signals are switched off while loading, so nothing
 in the analytics app recalculates, numbers or logs the copied rows again.
+
+Passwords set in the analytics app (login password, shop secret password) are
+kept: when a user or shop already exists here, those fields are never overwritten.
 """
 
 import hashlib
@@ -24,6 +27,7 @@ from datetime import date
 from django.apps import apps
 from django.conf import settings
 from django.core import serializers
+from django.core.exceptions import FieldDoesNotExist
 from django.db import transaction
 from django.db.models import signals
 from django.utils import timezone
@@ -43,6 +47,13 @@ _KEY_ORDER = re.compile(r"run=(\d+)_[^/]*/batch=(\d+)_")
 # Users the analytics app creates for itself (its own admin logins) use IDs from
 # this number up. Imported rows never touch them, so an import can't overwrite them.
 LOCAL_USER_ID_START = 900_000_000
+
+# NEW: fields the analytics app owns. If the row already exists here, the import
+# keeps these values and does not take them from live.
+KEEP_LOCAL_FIELDS = {
+    settings.AUTH_USER_MODEL.lower(): ["password", "secondary_password", "password_changed_at", "last_login"],
+    "shop.shop": ["password"],
+}
 
 
 class ImportFailed(Exception):
@@ -82,6 +93,18 @@ def pending_manifests(bucket):
 
 def _as_date(value):
     return date.fromisoformat(value) if value else None
+
+
+def _keep_fields(model):
+    """NEW: the KEEP_LOCAL_FIELDS that really exist on this model."""
+    names = []
+    for name in KEEP_LOCAL_FIELDS.get(model._meta.label_lower, []):
+        try:
+            model._meta.get_field(name)
+            names.append(name)
+        except FieldDoesNotExist:
+            pass
+    return names
 
 
 def import_batch(bucket, manifest_key):
@@ -127,7 +150,21 @@ def import_batch(bucket, manifest_key):
 
                 pks = [o.object.pk for o in objs]
                 existing = set(all_rows(model).filter(pk__in=pks).values_list("pk", flat=True))
+
+                # NEW: for rows already here, keep the analytics values of protected fields.
+                keep = _keep_fields(model)
+                current = {}
+                if keep and existing:
+                    current = {
+                        row["pk"]: row
+                        for row in all_rows(model).filter(pk__in=existing).values("pk", *keep)
+                    }
+
                 for obj in objs:
+                    local = current.get(obj.object.pk)
+                    if local:
+                        for name in keep:
+                            setattr(obj.object, name, local[name])
                     obj.save()  # same id as live; updates the row if it is already here
 
                 ImportTableLog.objects.create(
